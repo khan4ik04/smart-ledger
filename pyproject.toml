@@ -1,6 +1,6 @@
 [project]
 name = "smart-ledger"
-version = "0.0.1"
+version = "1.0.0"
 description = "스마트 가계부 관리 시스템"
 requires-python = ">=3.11"
 license = { text = "MIT" }
