@@ -69,6 +69,15 @@ def test_add_rule_saves_to_temporary_file(tmp_path):
     assert json.loads(rules_path.read_text(encoding="utf-8")) == result
 
 
+def test_add_rule_ignores_case_and_repeated_spaces(tmp_path):
+    path = tmp_path / "rules.json"
+    add_rule("Food", "My Cafe", path)
+    add_rule("Food", "MY  CAFE", path)
+
+    assert load_rules(path) == {"Food": ["My Cafe"]}
+    assert categorize("MY  CAFE", load_rules(path), -100) == "Food"
+
+
 def test_default_rules_recognize_english_merchant_names():
     rules = load_rules()
 

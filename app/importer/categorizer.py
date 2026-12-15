@@ -58,9 +58,9 @@ def add_rule(
     if category not in rules:
         rules[category] = []
 
-    normalized = keyword.casefold()
+    normalized = " ".join(keyword.casefold().split())
 
-    existing = [item.casefold() for item in rules[category]]
+    existing = [" ".join(item.casefold().split()) for item in rules[category]]
 
     if normalized not in existing:
         rules[category].append(keyword)

@@ -8,8 +8,42 @@ from app.importer.loader import (
 )
 
 
+@pytest.mark.parametrize("value", ["1-2", "1.99", "12,34", "--500", str(2**63)])
+def test_reject_malformed_amount(value):
+    with pytest.raises(ValueError):
+        _clean_amount(value)
+
+
 def test_clean_amount_handles_unicode_minus():
     assert _clean_amount("−7000") == -7000
+    assert _clean_amount("₩-5,500") == -5500
+    assert _clean_amount("9007199254740993") == 9007199254740993
+
+
+@pytest.mark.parametrize("extension", ["csv", "xlsx"])
+def test_import_preserves_dates_text_and_signed_amounts(tmp_path, extension):
+    source = tmp_path / f"bank.{extension}"
+    data = pd.DataFrame({
+        "date": [20261102, 20261103],
+        "description": ["NA", "0012"],
+        "amount": ["₩-5,500", "1000"],
+    })
+    if extension == "csv":
+        data.to_csv(source, index=False)
+    else:
+        data.to_excel(source, index=False)
+    result = load_file(source)
+    assert result["date"].tolist() == ["2026-11-02", "2026-11-03"]
+    assert result["description"].tolist() == ["NA", "0012"]
+    assert result["amount"].tolist() == [-5500, 1000]
+
+
+@pytest.mark.parametrize("row", ["Shop,", ",100", "Shop,1-2"])
+def test_import_reports_incomplete_or_invalid_row(tmp_path, row):
+    source = tmp_path / "bank.csv"
+    source.write_text(f"date,description,amount\n2026-11-01,{row}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="행이 있습니다: 2"):
+        load_file(source)
 
 
 def test_load_file_with_korean_columns_and_amount_formats(tmp_path):
