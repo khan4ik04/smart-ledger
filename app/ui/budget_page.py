@@ -109,7 +109,7 @@ def _month_transactions(conn: sqlite3.Connection, month: str) -> pd.DataFrame:
     return frame.loc[dates.dt.strftime("%Y-%m").eq(month)].copy()
 
 
-def render_budget_page(conn: sqlite3.Connection) -> None:
+def render_budget_page(conn: sqlite3.Connection, *, initial_month: str | None = None) -> None:
     """Render the budget form and progress indicators using the shared APIs."""
     from app.analytics import budget
 
@@ -117,13 +117,14 @@ def render_budget_page(conn: sqlite3.Connection) -> None:
     st.caption("월별 카테고리 예산을 설정하고 지출 현황을 확인해 보세요.")
 
     today = dt.date.today()
-    years = list(range(today.year - 5, today.year + 3))
+    initial_date = dt.date.fromisoformat(f"{initial_month}-01") if initial_month else today
+    years = sorted({initial_date.year, *range(today.year - 5, today.year + 3)})
     first, second = st.columns(2)
     with first:
-        year = st.selectbox("연도", years, index=years.index(today.year), key="budget_year")
+        year = st.selectbox("연도", years, index=years.index(initial_date.year), key="budget_year")
     with second:
         month_number = st.selectbox(
-            "월", list(range(1, 13)), index=today.month - 1, key="budget_month"
+            "월", list(range(1, 13)), index=initial_date.month - 1, key="budget_month"
         )
     selected_month = f"{year:04d}-{month_number:02d}"
 
@@ -142,22 +143,25 @@ def render_budget_page(conn: sqlite3.Connection) -> None:
     category_options = sorted(set(DEFAULT_CATEGORIES) | set(existing) | set(observed))
 
     st.subheader("📝 카테고리 예산 등록")
+    left, right = st.columns(2)
+    with left:
+        category = st.selectbox("카테고리", category_options)
+    with right:
+        custom = st.text_input("새 카테고리 (선택)", placeholder="예: 여행")
+    selected_category = custom.strip() or category
+    current_limit = existing.get(selected_category, 0)
     with st.form("budget_setting_form"):
-        left, right = st.columns(2)
-        with left:
-            category = st.selectbox("카테고리", category_options)
-            custom = st.text_input("새 카테고리 (선택)", placeholder="예: 여행")
-        with right:
-            selected_category = custom.strip() or category
-            current_limit = existing.get(selected_category, 0)
-            amount = st.number_input(
-                "월 예산 (원)", min_value=0, value=int(current_limit), step=10000
-            )
-            st.caption("0원도 입력할 수 있습니다.")
+        amount = st.number_input(
+            "월 예산 (원)",
+            min_value=0,
+            value=current_limit,
+            step=1000,
+            key=f"budget_amount:{selected_month}:{selected_category}",
+        )
+        st.caption("0원도 입력할 수 있습니다.")
         submitted = st.form_submit_button("예산 저장", type="primary")
 
     if submitted:
-        selected_category = custom.strip() or category
         if not selected_category:
             st.error("카테고리를 입력해 주세요.")
         else:
@@ -170,7 +174,7 @@ def render_budget_page(conn: sqlite3.Connection) -> None:
                 # Show saved budgets on the same rerun, without needing browser reload.
                 existing = _budgets_dict(db.get_budgets(conn, selected_month))
 
-    st.subheader("📊 이번 달 예산 사용 현황")
+    st.subheader("📊 선택한 달의 예산 사용 현황")
     if not existing:
         st.info("설정된 예산이 없습니다. 위에서 카테고리별 예산을 추가해 주세요.")
         return
