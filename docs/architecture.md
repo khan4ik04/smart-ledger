@@ -29,7 +29,7 @@
 ## 함수 규약
 
 ### `app.db` — 팀장 ✅ 구현됨
-- `connect(db_path="ledger.db") -> Connection`
+- `connect(db_path=DEFAULT_DB_PATH) -> Connection` (기본: 프로젝트 루트의 `ledger.db`, `":memory:"`는 테스트용)
 - `add_transaction(conn, date, description, amount, category="미분류", memo="") -> int`
 - `add_transactions(conn, df) -> int`
 - `get_transactions(conn, start=None, end=None, category=None) -> DataFrame`
@@ -39,19 +39,21 @@
 
 ### `app.importer` — 데이터 처리 ✅ 구현됨
 - `loader.load_file(source, filename=None) -> DataFrame` (date, description, amount, memo)
-- `loader.remove_duplicates(new, existing) -> DataFrame` (date·description·amount가 같으면 중복. 같은 파일 안의 동일 거래도 1건으로 합쳐짐)
+- `loader.remove_duplicates(new, existing) -> DataFrame` (date·description·amount가 같은 거래를 DB에 있는 건수만큼 제외. 같은 파일 안의 동일 거래는 유지)
 - `categorizer.load_rules(path) -> dict[str, list[str]]` (파일이 없으면 `{}`)
 - `categorizer.save_rules(rules, path) -> None`
 - `categorizer.add_rule(category, keyword, path) -> dict[str, list[str]]`
-- `categorizer.categorize(description, rules) -> str`
+- `categorizer.categorize(description, rules, amount=None) -> str` (amount가 있으면 `수입`은 양수, 나머지는 음수에만 적용)
 - `categorizer.categorize_frame(df, rules) -> DataFrame`
 
-### `app.analytics` — 분석·시각화 (stats ✅, budget ⬜)
+### `app.analytics` — 분석·시각화 ✅ 구현됨
 - `stats.summary(df) -> {"income", "expense", "balance"}`
 - `stats.by_category(df) -> DataFrame(category, total, ratio)`
 - `stats.by_month(df) -> DataFrame(month, income, expense)`
 - `stats.category_pie(df)`, `stats.monthly_line(df) -> plotly Figure`
-- `budget.check_budgets(df, budgets) -> list[BudgetStatus]`
+- `budget.check_budgets(df, budgets) -> list[BudgetStatus]` (`BudgetStatus(category, budget, spent, ratio, level)`, level은 `ok` / `warning`(80% 이상) / `over`(100% 이상). 예산 0원에 지출이 있으면 ratio는 `inf`)
 
-### `app.ui` — UI ✅ 구현됨 (예산 화면 제외)
-- `pages.*(conn)` 화면 함수. 미구현 모듈은 `NotImplementedError` → "준비 중" 표시.
+### `app.ui` — UI ✅ 구현됨
+- `pages.*(conn)` 화면 함수: `dashboard`, `add_entry`, `history`, `import_file`, `statistics`, `budgets`
+- `budget_page.render_budget_page(conn)` 예산 설정 화면
+- 모듈 오류는 화면에 메시지로 표시: `NotImplementedError` → "준비 중", `ValueError` → 오류 메시지
