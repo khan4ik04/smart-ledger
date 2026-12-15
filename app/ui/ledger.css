@@ -1,0 +1,96 @@
+[data-testid="stMainBlockContainer"] {
+  max-width: 1260px;
+  padding: 3.3rem clamp(1.1rem, 4vw, 3.25rem) 2.5rem;
+}
+
+[data-testid="stMainBlockContainer"] h1 {
+  font-size: clamp(1.85rem, 3.2vw, 2.6rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+
+[data-testid="stSidebarUserContent"] {
+  padding-top: 1.2rem;
+}
+
+[data-testid="stSidebar"] h1 {
+  font-size: clamp(1.5rem, 2.35vw, 1.9rem);
+  font-weight: 750;
+  letter-spacing: -0.06em;
+  line-height: 1.2;
+  padding: 0;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] {
+  gap: 0.3rem;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label {
+  width: 100%;
+  min-height: 2.65rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label p {
+  font-size: 1.04rem;
+  font-weight: 550;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {
+  background: rgba(23, 100, 88, 0.08);
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+  background: rgba(23, 100, 88, 0.12);
+  border-color: rgba(23, 100, 88, 0.24);
+}
+
+[data-testid="stMetric"],
+[data-testid="stForm"],
+[data-testid="stPlotlyChart"] {
+  background: var(--secondary-background-color, #fff);
+  border: 1px solid rgba(23, 100, 88, 0.2);
+  border-radius: 0.85rem;
+  box-shadow: 0 3px 14px rgba(28, 64, 53, 0.05);
+}
+
+[data-testid="stMetric"] {
+  padding: 0.85rem 1rem;
+}
+
+[data-testid="stMetricValue"] {
+  font-size: clamp(1.25rem, 2.5vw, 2rem);
+  font-weight: 720;
+  letter-spacing: -0.035em;
+}
+
+[data-testid="stForm"] {
+  padding: 1rem;
+}
+
+[data-testid="stPlotlyChart"] {
+  padding: 0.25rem;
+}
+
+[data-testid="stDataFrame"] {
+  border-radius: 0.65rem;
+  overflow: hidden;
+}
+
+[data-testid="stWidgetLabel"] p {
+  font-weight: 580;
+}
+
+@media (max-width: 680px) {
+  [data-testid="stMainBlockContainer"] {
+    padding-top: 3rem;
+  }
+
+  [data-testid="stForm"],
+  [data-testid="stMetric"] {
+    padding: 0.75rem;
+  }
+}
