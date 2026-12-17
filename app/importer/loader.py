@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from pathlib import Path
 from typing import BinaryIO
@@ -56,25 +57,27 @@ def _clean_amount(value) -> int:
     if pd.isna(value) or str(value).strip() == "":
         return 0
 
-    text = str(value).strip()
+    text = str(value).strip().replace(" ", "").replace("−", "-").removesuffix("원")
+    text = text.removeprefix("₩")
+    if text.startswith("(") and text.endswith(")"):
+        text = "-" + text[1:-1].removesuffix("원")
+    match = re.fullmatch(r"([+-]?)₩?(\d+|\d{1,3}(?:,\d{3})+)(?:\.0+)?", text)
+    if not match:
+        raise ValueError("금액 형식이 올바르지 않습니다.")
+    amount = int(match[1] + match[2].replace(",", ""))
+    if abs(amount) > 2**63 - 1:
+        raise ValueError("금액이 SQLite 정수 범위를 초과했습니다.")
+    return amount
 
-    negative = text.startswith(("-", "−")) or (text.startswith("(") and text.endswith(")"))
 
-    text = (
-        text.replace(",", "")
-        .replace("원", "")
-        .replace("₩", "")
-        .replace(" ", "")
-        .replace("+", "")
-        .replace("-", "")
-        .replace("−", "")
-        .replace("(", "")
-        .replace(")", "")
-    )
-
-    amount = int(float(text))
-
-    return -amount if negative else amount
+def _amounts(column: pd.Series) -> pd.Series:
+    values = []
+    for index, value in column.items():
+        try:
+            values.append(_clean_amount(value))
+        except ValueError as exc:
+            raise ValueError(f"금액을 읽을 수 없는 행이 있습니다: {index + 2}") from exc
+    return pd.Series(values, index=column.index)
 
 
 def _find_column(
@@ -110,6 +113,8 @@ def load_file(
             df = pd.read_csv(
                 source,
                 encoding="utf-8-sig",
+                dtype=object,
+                keep_default_na=False,
             )
         except UnicodeDecodeError:
             if hasattr(source, "seek"):
@@ -118,10 +123,12 @@ def load_file(
             df = pd.read_csv(
                 source,
                 encoding="cp949",
+                dtype=object,
+                keep_default_na=False,
             )
 
     elif extension == ".xlsx":
-        df = pd.read_excel(source)
+        df = pd.read_excel(source, dtype=object, keep_default_na=False)
 
     else:
         raise ValueError("CSV 또는 XLSX 파일만 지원합니다.")
@@ -155,13 +162,15 @@ def load_file(
     )
 
     if amount_col is not None:
-        amount = df[amount_col].apply(_clean_amount)
+        amount = _amounts(df[amount_col])
+        amount_columns = [amount_col]
 
     elif deposit_col is not None or withdrawal_col is not None:
-        deposit = df[deposit_col].apply(_clean_amount) if deposit_col is not None else 0
+        amount_columns = [c for c in (deposit_col, withdrawal_col) if c is not None]
+        deposit = _amounts(df[deposit_col]) if deposit_col is not None else 0
 
         withdrawal = (
-            df[withdrawal_col].apply(_clean_amount).abs() if withdrawal_col is not None else 0
+            _amounts(df[withdrawal_col]).abs() if withdrawal_col is not None else 0
         )
 
         amount = deposit - withdrawal
@@ -175,11 +184,18 @@ def load_file(
     )
 
     dates = pd.to_datetime(
-        df[date_col],
+        df[date_col].astype(str).str.strip(),
         errors="coerce",
         format="mixed",
     )
     descriptions = df[description_col].fillna("").astype(str).str.strip()
+
+    filled = df[amount_columns].apply(lambda col: col.astype(str).str.strip().ne(""))
+    has_amount = filled.any(axis=1)
+    incomplete = has_amount != descriptions.ne("")
+    if incomplete.any():
+        rows = ", ".join(str(i + 2) for i in df.index[incomplete])
+        raise ValueError(f"거래내용 또는 금액이 없는 행이 있습니다: {rows}")
 
     invalid_dates = dates.isna() & descriptions.ne("")
     if invalid_dates.any():
