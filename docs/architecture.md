@@ -55,5 +55,7 @@
 
 ### `app.ui` — UI ✅ 구현됨
 - `pages.*(conn)` 화면 함수: `dashboard`, `add_entry`, `history`, `import_file`, `statistics`, `budgets`
-- `budget_page.render_budget_page(conn)` 예산 설정 화면
+- `budget_page.render_budget_page(conn, initial_month=None)` 예산 설정 화면
+- `demo.start()` / `demo.stop()` 체험 모드: 예시 CSV 2개와 예산(2026-11)을 메모리 DB(`:memory:`)에 넣어 세션에서만 사용
+- 화면 디자인: `.streamlit/config.toml`(밝은 테마, 색상)과 `app/ui/ledger.css`(`main.py`에서 `st.html`로 적용)
 - 모듈 오류는 화면에 메시지로 표시: `NotImplementedError` → "준비 중", `ValueError` → 오류 메시지
