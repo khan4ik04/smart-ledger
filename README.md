@@ -16,6 +16,7 @@
 | 자동 카테고리 분류 | 가맹점명 키워드 + 금액 부호로 분류 (`data/category_rules.json`), 직접 입력한 지출에도 적용 |
 | 통계와 그래프 | 총수입·총지출·잔액, 카테고리별 지출 비율(원형), 월별 지출 추이(선) |
 | 예산 관리 | 월·카테고리별 예산, 사용률 진행 막대, 80% 이상 경고·100% 이상 초과 알림 |
+| 체험 모드 | **예시 데이터로 체험** 버튼으로 예시 거래·예산을 바로 확인 (세션에서만 유지, `ledger.db`에 저장 안 됨) |
 
 ## 설치 및 실행
 
@@ -27,6 +28,8 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 streamlit run app/main.py
 ```
+
+이미 가상환경이 있다면 `pip install -U -r requirements-dev.txt`로 Streamlit을 1.49 이상으로 올려 주세요. (더 낮은 버전에서는 실행 시 오류가 납니다.)
 
 브라우저에서 http://localhost:8501 이 열립니다. 거래 데이터는 프로젝트 폴더의 `ledger.db`에 저장됩니다.
 
